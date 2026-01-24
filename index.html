@@ -97,14 +97,19 @@
             min-height: 1.6em;
         }
 
-        .line::before {
-            content: attr(data-line);
+        .line-num {
             position: absolute;
             left: -52px;
             width: 40px;
             text-align: right;
             color: var(--comment);
             user-select: none;
+            cursor: pointer;
+            pointer-events: auto;
+        }
+
+        .line-num:hover {
+            color: var(--text);
         }
 
         textarea {
@@ -212,7 +217,7 @@
             const highlighted = highlightHtml(editor.value);
             const lines = highlighted.split('\n');
             const html = lines.map((line, i) =>
-                `<span class="line" data-line="${i + 1}">${line || ' '}</span>`
+                `<span class="line"><span class="line-num" data-line="${i + 1}">${i + 1}</span>${line || ' '}</span>`
             ).join('');
             highlight.innerHTML = html;
             highlight.scrollTop = editor.scrollTop;
@@ -220,6 +225,20 @@
             const bytes = new Blob([editor.value]).size;
             sizeEl.textContent = editor.value.length + ' znaků, ' + formatSize(bytes);
         }
+
+        // Kliknutí na číslo řádku - označí celý řádek
+        highlight.addEventListener('click', e => {
+            if (!e.target.classList.contains('line-num')) return;
+            const lineNum = parseInt(e.target.dataset.line);
+            const lines = editor.value.split('\n');
+            let start = 0;
+            for (let i = 0; i < lineNum - 1; i++) {
+                start += lines[i].length + 1;
+            }
+            const end = start + lines[lineNum - 1].length;
+            editor.focus();
+            editor.setSelectionRange(start, end);
+        });
 
         editor.addEventListener('input', update);
         editor.addEventListener('scroll', update);
