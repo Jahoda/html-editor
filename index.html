@@ -3,14 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Textarea s barvením kódu</title>
+    <title>HTML Editor</title>
     <style>
-        * {
-            box-sizing: border-box;
-        }
+        * { box-sizing: border-box; }
 
         body {
-            font-family: system-ui, -apple-system, sans-serif;
+            font-family: system-ui, sans-serif;
             max-width: 800px;
             margin: 40px auto;
             padding: 20px;
@@ -18,220 +16,96 @@
             color: #eee;
         }
 
-        h1 {
-            margin-bottom: 20px;
-        }
-
-        /* Kontejner pro overlay efekt */
         .editor-container {
             position: relative;
-            width: 100%;
             height: 400px;
             border-radius: 8px;
             overflow: hidden;
         }
 
-        /* Společné styly pro textarea i highlight div */
         .editor-container textarea,
         .editor-container .highlight {
             position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
+            inset: 0;
             padding: 16px;
             margin: 0;
             border: none;
-            font-family: 'Fira Code', 'Consolas', 'Monaco', monospace;
-            font-size: 14px;
-            line-height: 1.6;
+            font: 14px/1.6 'Fira Code', Consolas, monospace;
             white-space: pre-wrap;
             word-wrap: break-word;
-            overflow-wrap: break-word;
         }
 
-        /* Highlight div - zobrazuje obarvený kód */
-        .editor-container .highlight {
+        .highlight {
             background: #16213e;
             color: #e8e8e8;
-            pointer-events: none; /* Propouští kliknutí na textarea */
-            z-index: 1;
-            overflow: hidden; /* Nutné pro synchronizaci scrollu */
+            pointer-events: none;
+            overflow: hidden;
         }
 
-        /* Textarea - průhledná, přijímá vstup */
-        .editor-container textarea {
+        textarea {
             background: transparent;
             color: transparent;
-            caret-color: #fff; /* Kurzor je viditelný */
+            caret-color: #fff;
             resize: none;
             outline: none;
-            z-index: 2;
-            -webkit-text-fill-color: transparent; /* Pro Safari */
+            -webkit-text-fill-color: transparent;
         }
 
-        .editor-container textarea::selection {
-            background: rgba(100, 150, 255, 0.3);
-        }
+        textarea::selection { background: rgba(100, 150, 255, 0.3); }
 
-        /* Syntax highlighting barvy */
-        .highlight .tag {
-            color: #e06c75;
-        }
-
-        .highlight .attr-name {
-            color: #d19a66;
-        }
-
-        .highlight .attr-value {
-            color: #98c379;
-        }
-
-        .highlight .comment {
-            color: #5c6370;
-            font-style: italic;
-        }
-
-        .highlight .doctype {
-            color: #c678dd;
-        }
-
-        .highlight .entity {
-            color: #56b6c2;
-        }
-
-        /* Info sekce */
-        .info {
-            margin-top: 20px;
-            padding: 16px;
-            background: #16213e;
-            border-radius: 8px;
-            font-size: 14px;
-        }
-
-        .info h3 {
-            margin-top: 0;
-            color: #e06c75;
-        }
-
-        .info code {
-            background: #1a1a2e;
-            padding: 2px 6px;
-            border-radius: 4px;
-            color: #98c379;
-        }
+        .tag { color: #e06c75; }
+        .attr { color: #d19a66; }
+        .value { color: #98c379; }
+        .comment { color: #5c6370; font-style: italic; }
     </style>
 </head>
 <body>
-    <h1>Textarea s barvením kódu</h1>
-
+    <h1>HTML Editor</h1>
     <div class="editor-container">
         <div class="highlight" id="highlight"></div>
-        <textarea id="editor" spellcheck="false" placeholder="Pište HTML kód zde..."></textarea>
-    </div>
-
-    <div class="info">
-        <h3>Jak to funguje?</h3>
-        <p>Overlay technika využívá dvě vrstvy:</p>
-        <ul>
-            <li><code>&lt;div class="highlight"&gt;</code> - zobrazuje obarvený kód (spodní vrstva)</li>
-            <li><code>&lt;textarea&gt;</code> - průhledná, přijímá vstup (horní vrstva)</li>
-        </ul>
-        <p>Textarea má <code>background: transparent</code> a <code>color: transparent</code>,
-           takže uživatel vidí obarvený kód pod ní, ale může normálně psát.</p>
+        <textarea id="editor" spellcheck="false"></textarea>
     </div>
 
     <script>
         const editor = document.getElementById('editor');
         const highlight = document.getElementById('highlight');
 
-        // Escapování HTML entit
-        function escapeHtml(text) {
-            return text
+        function highlightHtml(code) {
+            return code
                 .replace(/&/g, '&amp;')
                 .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;');
+                .replace(/>/g, '&gt;')
+                // Komentáře
+                .replace(/(&lt;!--[\s\S]*?--&gt;)/g, '<span class="comment">$1</span>')
+                // Tagy
+                .replace(/(&lt;\/?[\w-]+)/g, '<span class="tag">$1</span>')
+                .replace(/(&gt;)/g, '<span class="tag">$1</span>')
+                // Atributy a hodnoty
+                .replace(/([\w-]+)(=)("[^"]*"|'[^']*')/g,
+                    '<span class="attr">$1</span>$2<span class="value">$3</span>');
         }
 
-        // Jednoduchý HTML syntax highlighter
-        function highlightHtml(code) {
-            // Nejprve escapujeme HTML
-            let result = escapeHtml(code);
-
-            // Komentáře <!-- -->
-            result = result.replace(
-                /(&lt;!--[\s\S]*?--&gt;)/g,
-                '<span class="comment">$1</span>'
-            );
-
-            // DOCTYPE
-            result = result.replace(
-                /(&lt;!DOCTYPE\s+\w+&gt;)/gi,
-                '<span class="doctype">$1</span>'
-            );
-
-            // HTML tagy s atributy
-            result = result.replace(
-                /(&lt;\/?)([\w-]+)((?:\s+[\w-]+(?:=(?:"[^"]*"|'[^']*'|[^\s&]+))?)*\s*\/?)(&gt;)/g,
-                function(match, open, tagName, attrs, close) {
-                    // Zpracování atributů
-                    let processedAttrs = attrs.replace(
-                        /([\w-]+)(=)(&quot;[^&]*&quot;|'[^']*'|[^\s&]+)?/g,
-                        '<span class="attr-name">$1</span>$2<span class="attr-value">$3</span>'
-                    );
-
-                    return '<span class="tag">' + open + tagName + '</span>' +
-                           processedAttrs +
-                           '<span class="tag">' + close + '</span>';
-                }
-            );
-
-            // HTML entity jako &nbsp; &amp; atd.
-            result = result.replace(
-                /(&amp;[\w#]+;)/g,
-                '<span class="entity">$1</span>'
-            );
-
-            return result;
-        }
-
-        // Synchronizace scrollování
-        function syncScroll() {
+        function update() {
+            highlight.innerHTML = highlightHtml(editor.value) + '\n';
             highlight.scrollTop = editor.scrollTop;
             highlight.scrollLeft = editor.scrollLeft;
         }
 
-        // Aktualizace zvýraznění
-        function updateHighlight() {
-            const code = editor.value;
-            highlight.innerHTML = highlightHtml(code) + '\n'; // Přidáme newline pro správnou výšku
-            syncScroll(); // Synchronizace scrollu po aktualizaci obsahu
-        }
+        editor.addEventListener('input', update);
+        editor.addEventListener('scroll', update);
 
-        // Event listenery
-        editor.addEventListener('input', updateHighlight);
-        editor.addEventListener('scroll', syncScroll);
-
-        // Výchozí obsah pro demonstraci
         editor.value = `<!DOCTYPE html>
-<html lang="cs">
+<html>
 <head>
-    <meta charset="UTF-8">
     <title>Můj web</title>
-    <!-- Toto je komentář -->
 </head>
 <body>
-    <h1 class="title">Ahoj světe!</h1>
-    <p id="intro">
-        Vítejte na mém webu.
-        Speciální znaky: &amp; &lt; &gt;
-    </p>
+    <!-- Komentář -->
+    <h1 class="title">Ahoj!</h1>
     <a href="https://example.com">Odkaz</a>
 </body>
 </html>`;
-
-        // Inicializace
-        updateHighlight();
+        update();
     </script>
 </body>
 </html>
