@@ -66,15 +66,18 @@
         .editor-container {
             position: relative;
             height: 400px;
+            min-height: 200px;
             border-radius: 8px;
             overflow: hidden;
             background: var(--bg-secondary);
+            resize: vertical;
         }
 
         .editor-container textarea,
         .editor-container .highlight {
             position: absolute;
             inset: 0;
+            right: 80px;
             padding: 16px 16px 16px 60px;
             margin: 0;
             border: none;
@@ -89,6 +92,30 @@
             color: var(--text-code);
             pointer-events: none;
             transition: background 0.3s, color 0.3s;
+        }
+
+        .minimap {
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 80px;
+            height: 100%;
+            background: var(--bg);
+            overflow: hidden;
+            cursor: pointer;
+            font: 2px/1.2 monospace;
+            padding: 4px;
+            color: var(--text-code);
+            opacity: 0.8;
+        }
+
+        .minimap-viewport {
+            position: absolute;
+            left: 0;
+            right: 0;
+            background: var(--text);
+            opacity: 0.1;
+            pointer-events: none;
         }
 
         .line {
@@ -153,6 +180,10 @@
     <div class="editor-container">
         <div class="highlight" id="highlight"></div>
         <textarea id="editor" spellcheck="false" placeholder="Pište HTML kód zde..."></textarea>
+        <div class="minimap" id="minimap">
+            <div class="minimap-viewport" id="minimap-viewport"></div>
+            <div class="minimap-content" id="minimap-content"></div>
+        </div>
     </div>
 
     <div class="info">
@@ -164,12 +195,28 @@
         </ul>
         <p>Textarea má <code>background: transparent</code> a <code>color: transparent</code>,
            takže uživatel vidí obarvený kód pod ní, ale může normálně psát.</p>
-        <p><strong>Velikost:</strong> <span id="size">0 znaků, 0 B</span></p>
+
+        <h3>Funkce editoru</h3>
+        <ul>
+            <li><strong>Syntax highlighting</strong> - tagy, atributy, hodnoty, komentáře, entity</li>
+            <li><strong>Čísla řádků</strong> - kliknutím se vybere celý řádek</li>
+            <li><strong>Tab / Shift+Tab</strong> - odsazení / zrušení odsazení</li>
+            <li><strong>Chytrý Enter</strong> - automatické odsazení, podpora tagů</li>
+            <li><strong>Párování</strong> - uvozovky a závorky se automaticky párují</li>
+            <li><strong>Light/Dark theme</strong> - přepínač motivu</li>
+            <li><strong>Readonly mód</strong> - zamknutí editoru</li>
+            <li><strong>Resize</strong> - tažením za spodní okraj změníte výšku</li>
+        </ul>
+
+        <p><strong>Velikost tohoto scriptu:</strong> <span id="size">0 B</span></p>
     </div>
 
     <script>
         const editor = document.getElementById('editor');
         const highlight = document.getElementById('highlight');
+        const minimap = document.getElementById('minimap');
+        const minimapContent = document.getElementById('minimap-content');
+        const minimapViewport = document.getElementById('minimap-viewport');
         const sizeEl = document.getElementById('size');
         const themeToggle = document.getElementById('theme-toggle');
         const readonlyToggle = document.getElementById('readonly-toggle');
@@ -229,9 +276,32 @@
             highlight.innerHTML = html;
             highlight.scrollTop = editor.scrollTop;
             highlight.scrollLeft = editor.scrollLeft;
-            const bytes = new Blob([editor.value]).size;
-            sizeEl.textContent = editor.value.length + ' znaků, ' + formatSize(bytes);
+            updateMinimap();
         }
+
+        function updateScriptSize() {
+            const bytes = new Blob([document.documentElement.outerHTML]).size;
+            sizeEl.textContent = formatSize(bytes);
+        }
+
+        function updateMinimap() {
+            minimapContent.textContent = editor.value;
+            const contentHeight = editor.scrollHeight;
+            const viewportHeight = editor.clientHeight;
+            const scrollTop = editor.scrollTop;
+            const minimapHeight = minimap.clientHeight;
+            const ratio = minimapHeight / contentHeight;
+            minimapViewport.style.top = (scrollTop * ratio) + 'px';
+            minimapViewport.style.height = Math.max(10, viewportHeight * ratio) + 'px';
+        }
+
+        minimap.addEventListener('click', e => {
+            const rect = minimap.getBoundingClientRect();
+            const clickY = e.clientY - rect.top;
+            const ratio = clickY / minimap.clientHeight;
+            editor.scrollTop = ratio * editor.scrollHeight - editor.clientHeight / 2;
+            update();
+        });
 
         // Kliknutí na číslo řádku - označí celý řádek
         highlight.addEventListener('click', e => {
@@ -370,6 +440,7 @@
 </body>
 </html>`;
         update();
+        updateScriptSize();
     </script>
 </body>
 </html>
