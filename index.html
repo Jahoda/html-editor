@@ -56,6 +56,7 @@
             color: #e8e8e8;
             pointer-events: none; /* Propouští kliknutí na textarea */
             z-index: 1;
+            overflow: hidden; /* Nutné pro synchronizaci scrollu */
         }
 
         /* Textarea - průhledná, přijímá vstup */
@@ -204,6 +205,7 @@
         function updateHighlight() {
             const code = editor.value;
             highlight.innerHTML = highlightHtml(code) + '\n'; // Přidáme newline pro správnou výšku
+            syncScroll(); // Synchronizace scrollu po aktualizaci obsahu
         }
 
         // Event listenery
