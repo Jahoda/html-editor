@@ -444,11 +444,10 @@
         }
 
         async function updateSize() {
-            const html = document.documentElement.outerHTML;
-            const raw = new Blob([html]).size;
+            const script = document.querySelector('script').textContent;
+            const raw = new Blob([script]).size;
 
-            // Gzip pomocí CompressionStream
-            const stream = new Blob([html]).stream().pipeThrough(new CompressionStream('gzip'));
+            const stream = new Blob([script]).stream().pipeThrough(new CompressionStream('gzip'));
             const gzipped = await new Response(stream).blob();
 
             sizeEl.textContent = `${formatSize(raw)} (gzip: ${formatSize(gzipped.size)})`;
