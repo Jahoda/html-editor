@@ -77,7 +77,6 @@
         .editor-container .highlight {
             position: absolute;
             inset: 0;
-            right: 80px;
             padding: 16px 16px 16px 60px;
             margin: 0;
             border: none;
@@ -85,6 +84,11 @@
             white-space: pre-wrap;
             word-wrap: break-word;
             overflow: auto;
+        }
+
+        .editor-container.has-minimap textarea,
+        .editor-container.has-minimap .highlight {
+            right: 80px;
         }
 
         .highlight {
@@ -136,12 +140,6 @@
             text-align: right;
             color: var(--comment);
             user-select: none;
-            cursor: pointer;
-            pointer-events: auto;
-        }
-
-        .line-num:hover {
-            color: var(--text);
         }
 
         textarea {
@@ -212,6 +210,9 @@
 
     <script>
         class HtmlEditor {
+            static PADDING_TOP = 16;
+            static LINE_NUM_WIDTH = 50;
+
             constructor(container, options = {}) {
                 this.container = typeof container === 'string' ? document.querySelector(container) : container;
                 this.options = { minimap: true, lineNumbers: true, ...options };
@@ -220,6 +221,7 @@
 
             init() {
                 this.container.classList.add('editor-container');
+                if (this.options.minimap) this.container.classList.add('has-minimap');
                 this.container.innerHTML = `
                     <div class="highlight"></div>
                     <textarea spellcheck="false" placeholder="Pište HTML kód zde..."></textarea>
@@ -283,7 +285,8 @@
 
             updateMinimap() {
                 this.minimapContent.innerHTML = HtmlEditor.highlightHtml(this.editor.value);
-                const ratio = this.minimap.clientHeight / this.editor.scrollHeight;
+                const scrollHeight = this.editor.scrollHeight || 1;
+                const ratio = this.minimap.clientHeight / scrollHeight;
                 this.minimapViewport.style.top = (this.editor.scrollTop * ratio) + 'px';
                 this.minimapViewport.style.height = Math.max(10, this.editor.clientHeight * ratio) + 'px';
             }
@@ -296,11 +299,12 @@
             }
 
             handleClick(e) {
+                if (!this.options.lineNumbers) return;
                 const rect = this.editor.getBoundingClientRect();
-                if (e.clientX - rect.left > 50) return;
+                if (e.clientX - rect.left > HtmlEditor.LINE_NUM_WIDTH) return;
 
                 const lineHeight = parseFloat(getComputedStyle(this.editor).lineHeight);
-                const lineNum = Math.floor((e.clientY - rect.top + this.editor.scrollTop - 16) / lineHeight) + 1;
+                const lineNum = Math.floor((e.clientY - rect.top + this.editor.scrollTop - HtmlEditor.PADDING_TOP) / lineHeight) + 1;
                 const lines = this.editor.value.split('\n');
                 if (lineNum < 1 || lineNum > lines.length) return;
 
@@ -399,6 +403,7 @@
 
             getValue() { return this.editor.value; }
             setValue(value) { this.editor.value = value; this.update(); }
+            getReadonly() { return this.editor.readOnly; }
             setReadonly(readonly) { this.editor.readOnly = readonly; }
         }
 
@@ -432,7 +437,7 @@
         });
 
         readonlyToggle.addEventListener('click', () => {
-            const isReadonly = !editor.editor.readOnly;
+            const isReadonly = !editor.getReadonly();
             editor.setReadonly(isReadonly);
             readonlyToggle.textContent = isReadonly ? 'Readonly: ON' : 'Readonly: OFF';
         });
