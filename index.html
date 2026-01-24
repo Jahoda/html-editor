@@ -99,12 +99,15 @@
                 .replace(/>/g, '&gt;')
                 // Komentáře
                 .replace(/(&lt;!--[\s\S]*?--&gt;)/g, '<span class="comment">$1</span>')
-                // Tagy
-                .replace(/(&lt;\/?[\w-]+)/g, '<span class="tag">$1</span>')
-                .replace(/(&gt;)/g, '<span class="tag">$1</span>')
-                // Atributy a hodnoty
-                .replace(/([\w-]+)(=)("[^"]*"|'[^']*')/g,
-                    '<span class="attr">$1</span>$2<span class="value">$3</span>');
+                // Celý tag včetně atributů najednou
+                .replace(/(&lt;\/?)([\w-]+)((?:\s+[\w-]+(?:=(?:"[^"]*"|'[^']*'))?)*\s*\/?)(&gt;)/g,
+                    (match, open, tag, attrs, close) => {
+                        const coloredAttrs = attrs.replace(
+                            /([\w-]+)(=)("[^"]*"|'[^']*')/g,
+                            '<span class="attr">$1</span>$2<span class="value">$3</span>'
+                        );
+                        return '<span class="tag">' + open + tag + '</span>' + coloredAttrs + '<span class="tag">' + close + '</span>';
+                    });
         }
 
         function update() {
