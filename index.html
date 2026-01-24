@@ -243,13 +243,12 @@
             }
 
             bindEvents() {
-                this.editor.addEventListener('input', () => this.update());
-                this.editor.addEventListener('scroll', () => this.update());
-                this.editor.addEventListener('keydown', e => this.handleKeydown(e));
-                this.editor.addEventListener('click', e => this.handleClick(e));
-                if (this.minimap) {
-                    this.minimap.addEventListener('click', e => this.handleMinimapClick(e));
-                }
+                const on = (el, evt, fn) => el.addEventListener(evt, fn);
+                on(this.editor, 'input', () => this.update());
+                on(this.editor, 'scroll', () => this.update());
+                on(this.editor, 'keydown', e => this.handleKeydown(e));
+                on(this.editor, 'click', e => this.handleClick(e));
+                if (this.minimap) on(this.minimap, 'click', e => this.handleMinimapClick(e));
             }
 
             static highlightHtml(code) {
@@ -274,21 +273,17 @@
             update() {
                 const highlighted = HtmlEditor.highlightHtml(this.editor.value);
                 const lines = highlighted.split('\n');
-                const html = this.options.lineNumbers
+                this.highlight.innerHTML = this.options.lineNumbers
                     ? lines.map((line, i) => `<span class="line"><span class="line-num">${i + 1}</span>${line || ' '}</span>`).join('')
                     : highlighted;
-                this.highlight.innerHTML = html;
                 this.highlight.scrollTop = this.editor.scrollTop;
                 this.highlight.scrollLeft = this.editor.scrollLeft;
-                if (this.minimap) this.updateMinimap();
-            }
-
-            updateMinimap() {
-                this.minimapContent.innerHTML = HtmlEditor.highlightHtml(this.editor.value);
-                const scrollHeight = this.editor.scrollHeight || 1;
-                const ratio = this.minimap.clientHeight / scrollHeight;
-                this.minimapViewport.style.top = (this.editor.scrollTop * ratio) + 'px';
-                this.minimapViewport.style.height = Math.max(10, this.editor.clientHeight * ratio) + 'px';
+                if (this.minimap) {
+                    this.minimapContent.innerHTML = highlighted;
+                    const ratio = this.minimap.clientHeight / (this.editor.scrollHeight || 1);
+                    this.minimapViewport.style.top = (this.editor.scrollTop * ratio) + 'px';
+                    this.minimapViewport.style.height = Math.max(10, this.editor.clientHeight * ratio) + 'px';
+                }
             }
 
             handleMinimapClick(e) {
@@ -322,32 +317,32 @@
             handleKeydown(e) {
                 const { selectionStart: start, selectionEnd: end, value } = this.editor;
                 const pairs = { '"': '"', "'": "'", '(': ')', '[': ']', '{': '}', '<': '>', '`': '`' };
+                const closers = Object.values(pairs);
+
+                const set = (val, s, e = s) => {
+                    this.editor.value = val;
+                    this.editor.selectionStart = s;
+                    this.editor.selectionEnd = e;
+                };
 
                 // Párování
                 if (pairs[e.key]) {
                     e.preventDefault();
-                    const selected = value.substring(start, end);
-                    this.editor.value = value.substring(0, start) + e.key + selected + pairs[e.key] + value.substring(end);
-                    this.editor.selectionStart = start + 1;
-                    this.editor.selectionEnd = end + 1;
-                    this.update();
-                    return;
+                    set(value.substring(0, start) + e.key + value.substring(start, end) + pairs[e.key] + value.substring(end), start + 1, end + 1);
+                    return this.update();
                 }
 
                 // Přeskočení zavírací závorky
-                if (['"', "'", ')', ']', '}', '>', '`'].includes(e.key) && value[start] === e.key) {
+                if (closers.includes(e.key) && value[start] === e.key) {
                     e.preventDefault();
-                    this.editor.selectionStart = this.editor.selectionEnd = start + 1;
-                    return;
+                    return set(value, start + 1);
                 }
 
                 // Backspace - smazání páru
                 if (e.key === 'Backspace' && start === end && start > 0 && pairs[value[start - 1]] === value[start]) {
                     e.preventDefault();
-                    this.editor.value = value.substring(0, start - 1) + value.substring(start + 1);
-                    this.editor.selectionStart = this.editor.selectionEnd = start - 1;
-                    this.update();
-                    return;
+                    set(value.substring(0, start - 1) + value.substring(start + 1), start - 1);
+                    return this.update();
                 }
 
                 // Enter
@@ -355,47 +350,33 @@
                     e.preventDefault();
                     const lineStart = value.lastIndexOf('\n', start - 1) + 1;
                     const indent = value.substring(lineStart, start).match(/^(\s*)/)[1];
-                    const before = value.substring(0, start), after = value.substring(end);
-
-                    const openTag = before.match(/<(\w+)[^>]*>\s*$/);
-                    const closeTag = after.match(/^\s*<\/(\w+)>/);
+                    const [before, after] = [value.substring(0, start), value.substring(end)];
+                    const openTag = before.match(/<(\w+)[^>]*>\s*$/), closeTag = after.match(/^\s*<\/(\w+)>/);
 
                     if (openTag && closeTag && openTag[1] === closeTag[1]) {
-                        this.editor.value = before + '\n' + indent + '    \n' + indent + after.trimStart();
-                        this.editor.selectionStart = this.editor.selectionEnd = start + indent.length + 5;
+                        set(before + '\n' + indent + '    \n' + indent + after.trimStart(), start + indent.length + 5);
                     } else if (before.match(/<[^/][^>]*>\s*$/)) {
-                        this.editor.value = before + '\n' + indent + '    ' + after;
-                        this.editor.selectionStart = this.editor.selectionEnd = start + indent.length + 5;
+                        set(before + '\n' + indent + '    ' + after, start + indent.length + 5);
                     } else {
-                        this.editor.value = before + '\n' + indent + after;
-                        this.editor.selectionStart = this.editor.selectionEnd = start + indent.length + 1;
+                        set(before + '\n' + indent + after, start + indent.length + 1);
                     }
                     this.update();
-                    this.scrollToCursor();
-                    return;
+                    return this.scrollToCursor();
                 }
 
                 // Tab
                 if (e.key === 'Tab') {
                     e.preventDefault();
+                    const lineStart = value.lastIndexOf('\n', start - 1) + 1;
                     if (start === end) {
-                        if (e.shiftKey) {
-                            const lineStart = value.lastIndexOf('\n', start - 1) + 1;
-                            if (value.substring(lineStart, lineStart + 4) === '    ') {
-                                this.editor.value = value.substring(0, lineStart) + value.substring(lineStart + 4);
-                                this.editor.selectionStart = this.editor.selectionEnd = Math.max(lineStart, start - 4);
-                            }
-                        } else {
-                            this.editor.value = value.substring(0, start) + '    ' + value.substring(end);
-                            this.editor.selectionStart = this.editor.selectionEnd = start + 4;
-                        }
+                        if (e.shiftKey && value.substr(lineStart, 4) === '    ')
+                            set(value.substring(0, lineStart) + value.substring(lineStart + 4), Math.max(lineStart, start - 4));
+                        else if (!e.shiftKey)
+                            set(value.substring(0, start) + '    ' + value.substring(end), start + 4);
                     } else {
-                        const lineStart = value.lastIndexOf('\n', start - 1) + 1;
                         const lines = value.substring(lineStart, end).split('\n');
-                        const modified = lines.map(l => e.shiftKey ? (l.startsWith('    ') ? l.substring(4) : l) : '    ' + l).join('\n');
-                        this.editor.value = value.substring(0, lineStart) + modified + value.substring(end);
-                        this.editor.selectionStart = lineStart;
-                        this.editor.selectionEnd = lineStart + modified.length;
+                        const mod = lines.map(l => e.shiftKey ? l.replace(/^    /, '') : '    ' + l).join('\n');
+                        set(value.substring(0, lineStart) + mod + value.substring(end), lineStart, lineStart + mod.length);
                     }
                     this.update();
                 }
