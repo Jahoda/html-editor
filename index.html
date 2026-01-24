@@ -103,10 +103,15 @@
             background: var(--bg);
             overflow: hidden;
             cursor: pointer;
-            font: 2px/1.2 monospace;
             padding: 4px;
-            color: var(--text-code);
             opacity: 0.8;
+        }
+
+        .minimap-content {
+            font: 1.5px/1.2 monospace;
+            color: var(--text-code);
+            white-space: pre-wrap;
+            word-wrap: break-word;
         }
 
         .minimap-viewport {
@@ -285,7 +290,7 @@
         }
 
         function updateMinimap() {
-            minimapContent.textContent = editor.value;
+            minimapContent.innerHTML = highlightHtml(editor.value);
             const contentHeight = editor.scrollHeight;
             const viewportHeight = editor.clientHeight;
             const scrollTop = editor.scrollTop;
@@ -304,16 +309,22 @@
         });
 
         // Kliknutí na číslo řádku - označí celý řádek
-        highlight.addEventListener('click', e => {
-            if (!e.target.classList.contains('line-num')) return;
-            const lineNum = parseInt(e.target.dataset.line);
+        editor.addEventListener('click', e => {
+            const rect = editor.getBoundingClientRect();
+            const clickX = e.clientX - rect.left;
+            if (clickX > 50) return; // Klik mimo oblast čísel řádků
+
+            const lineHeight = parseFloat(getComputedStyle(editor).lineHeight);
+            const clickY = e.clientY - rect.top + editor.scrollTop - 16; // 16 = padding-top
+            const lineNum = Math.floor(clickY / lineHeight) + 1;
             const lines = editor.value.split('\n');
+            if (lineNum < 1 || lineNum > lines.length) return;
+
             let start = 0;
             for (let i = 0; i < lineNum - 1; i++) {
                 start += lines[i].length + 1;
             }
             const end = start + lines[lineNum - 1].length;
-            editor.focus();
             editor.setSelectionRange(start, end);
         });
 
