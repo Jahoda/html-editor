@@ -57,13 +57,35 @@
         .attr { color: #d19a66; }
         .value { color: #98c379; }
         .comment { color: #5c6370; font-style: italic; }
+
+        .info {
+            margin-top: 20px;
+            padding: 16px;
+            background: #16213e;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .info h3 { margin-top: 0; color: #e06c75; }
+        .info code { background: #1a1a2e; padding: 2px 6px; border-radius: 4px; color: #98c379; }
     </style>
 </head>
 <body>
-    <h1>HTML Editor</h1>
+    <h1>Textarea s barvením kódu</h1>
     <div class="editor-container">
         <div class="highlight" id="highlight"></div>
-        <textarea id="editor" spellcheck="false"></textarea>
+        <textarea id="editor" spellcheck="false" placeholder="Pište HTML kód zde..."></textarea>
+    </div>
+
+    <div class="info">
+        <h3>Jak to funguje?</h3>
+        <p>Overlay technika využívá dvě vrstvy:</p>
+        <ul>
+            <li><code>&lt;div class="highlight"&gt;</code> - zobrazuje obarvený kód (spodní vrstva)</li>
+            <li><code>&lt;textarea&gt;</code> - průhledná, přijímá vstup (horní vrstva)</li>
+        </ul>
+        <p>Textarea má <code>background: transparent</code> a <code>color: transparent</code>,
+           takže uživatel vidí obarvený kód pod ní, ale může normálně psát.</p>
     </div>
 
     <script>
@@ -95,13 +117,18 @@
         editor.addEventListener('scroll', update);
 
         editor.value = `<!DOCTYPE html>
-<html>
+<html lang="cs">
 <head>
+    <meta charset="UTF-8">
     <title>Můj web</title>
+    <!-- Toto je komentář -->
 </head>
 <body>
-    <!-- Komentář -->
-    <h1 class="title">Ahoj!</h1>
+    <h1 class="title">Ahoj světe!</h1>
+    <p id="intro">
+        Vítejte na mém webu.
+        Speciální znaky: &amp; &lt; &gt;
+    </p>
     <a href="https://example.com">Odkaz</a>
 </body>
 </html>`;
