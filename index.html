@@ -443,7 +443,17 @@
             return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
         }
 
-        sizeEl.textContent = formatSize(new Blob([document.documentElement.outerHTML]).size);
+        async function updateSize() {
+            const html = document.documentElement.outerHTML;
+            const raw = new Blob([html]).size;
+
+            // Gzip pomocí CompressionStream
+            const stream = new Blob([html]).stream().pipeThrough(new CompressionStream('gzip'));
+            const gzipped = await new Response(stream).blob();
+
+            sizeEl.textContent = `${formatSize(raw)} (gzip: ${formatSize(gzipped.size)})`;
+        }
+        updateSize();
     </script>
 </body>
 </html>
