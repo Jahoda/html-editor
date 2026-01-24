@@ -65,44 +65,23 @@
 
         .editor-container {
             position: relative;
-            display: flex;
             height: 400px;
             border-radius: 8px;
             overflow: hidden;
             background: var(--bg-secondary);
         }
 
-        .line-numbers {
-            padding: 16px 12px 16px 8px;
-            background: var(--bg);
-            color: var(--comment);
-            font: 14px/1.6 'Fira Code', Consolas, monospace;
-            text-align: right;
-            user-select: none;
-            overflow: hidden;
-            white-space: pre;
-            min-width: 48px;
-            border-right: 1px solid var(--bg-secondary);
-            transition: background 0.3s;
-        }
-
-        .editor-wrapper {
-            position: relative;
-            flex: 1;
-            overflow: hidden;
-        }
-
-        .editor-wrapper textarea,
-        .editor-wrapper .highlight {
+        .editor-container textarea,
+        .editor-container .highlight {
             position: absolute;
             inset: 0;
-            padding: 16px;
+            padding: 16px 16px 16px 60px;
             margin: 0;
             border: none;
             font: 14px/1.6 'Fira Code', Consolas, monospace;
-            white-space: pre;
-            overflow-x: auto;
-            overflow-y: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            overflow: auto;
         }
 
         .highlight {
@@ -110,6 +89,22 @@
             color: var(--text-code);
             pointer-events: none;
             transition: background 0.3s, color 0.3s;
+        }
+
+        .line {
+            display: block;
+            position: relative;
+            min-height: 1.6em;
+        }
+
+        .line::before {
+            content: attr(data-line);
+            position: absolute;
+            left: -52px;
+            width: 40px;
+            text-align: right;
+            color: var(--comment);
+            user-select: none;
         }
 
         textarea {
@@ -151,11 +146,8 @@
         </div>
     </header>
     <div class="editor-container">
-        <div class="line-numbers" id="line-numbers"></div>
-        <div class="editor-wrapper">
-            <div class="highlight" id="highlight"></div>
-            <textarea id="editor" spellcheck="false" placeholder="Pište HTML kód zde..."></textarea>
-        </div>
+        <div class="highlight" id="highlight"></div>
+        <textarea id="editor" spellcheck="false" placeholder="Pište HTML kód zde..."></textarea>
     </div>
 
     <div class="info">
@@ -173,7 +165,6 @@
     <script>
         const editor = document.getElementById('editor');
         const highlight = document.getElementById('highlight');
-        const lineNumbers = document.getElementById('line-numbers');
         const sizeEl = document.getElementById('size');
         const themeToggle = document.getElementById('theme-toggle');
         const readonlyToggle = document.getElementById('readonly-toggle');
@@ -217,18 +208,15 @@
             return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
         }
 
-        function updateLineNumbers() {
-            const lines = editor.value.split('\n').length;
-            const numbers = Array.from({length: lines}, (_, i) => i + 1).join('\n');
-            lineNumbers.textContent = numbers;
-            lineNumbers.scrollTop = editor.scrollTop;
-        }
-
         function update() {
-            highlight.innerHTML = highlightHtml(editor.value) + '\n';
+            const highlighted = highlightHtml(editor.value);
+            const lines = highlighted.split('\n');
+            const html = lines.map((line, i) =>
+                `<span class="line" data-line="${i + 1}">${line || ' '}</span>`
+            ).join('\n');
+            highlight.innerHTML = html;
             highlight.scrollTop = editor.scrollTop;
             highlight.scrollLeft = editor.scrollLeft;
-            updateLineNumbers();
             const bytes = new Blob([editor.value]).size;
             sizeEl.textContent = editor.value.length + ' znaků, ' + formatSize(bytes);
         }
