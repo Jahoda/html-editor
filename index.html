@@ -18,7 +18,6 @@
             --value: #98c379;
             --comment: #5c6370;
             --entity: #56b6c2;
-            --doctype: #c678dd;
         }
 
         .light {
@@ -32,7 +31,6 @@
             --value: #388e3c;
             --comment: #9e9e9e;
             --entity: #0288d1;
-            --doctype: #7b1fa2;
         }
 
         body {
@@ -108,7 +106,6 @@
         .value { color: var(--value); }
         .comment { color: var(--comment); font-style: italic; }
         .entity { color: var(--entity); }
-        .doctype { color: var(--doctype); }
 
         .info {
             margin-top: 20px;
@@ -171,7 +168,8 @@
                 .replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;')
                 // DOCTYPE
-                .replace(/(&lt;!DOCTYPE\s+\w+&gt;)/gi, '<span class="doctype">$1</span>')
+                .replace(/(&lt;!DOCTYPE)(\s+)(\w+)(&gt;)/gi,
+                    '<span class="tag">$1</span>$2<span class="attr">$3</span><span class="tag">$4</span>')
                 // Komentáře
                 .replace(/(&lt;!--[\s\S]*?--&gt;)/g, '<span class="comment">$1</span>')
                 // Celý tag včetně atributů najednou
