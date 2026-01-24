@@ -58,6 +58,7 @@
         .value { color: #98c379; }
         .comment { color: #5c6370; font-style: italic; }
         .entity { color: #56b6c2; }
+        .doctype { color: #c678dd; }
 
         .info {
             margin-top: 20px;
@@ -87,17 +88,21 @@
         </ul>
         <p>Textarea má <code>background: transparent</code> a <code>color: transparent</code>,
            takže uživatel vidí obarvený kód pod ní, ale může normálně psát.</p>
+        <p><strong>Velikost:</strong> <span id="size">0 znaků, 0 B</span></p>
     </div>
 
     <script>
         const editor = document.getElementById('editor');
         const highlight = document.getElementById('highlight');
+        const sizeEl = document.getElementById('size');
 
         function highlightHtml(code) {
             return code
                 .replace(/&/g, '&amp;')
                 .replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;')
+                // DOCTYPE
+                .replace(/(&lt;!DOCTYPE\s+\w+&gt;)/gi, '<span class="doctype">$1</span>')
                 // Komentáře
                 .replace(/(&lt;!--[\s\S]*?--&gt;)/g, '<span class="comment">$1</span>')
                 // Celý tag včetně atributů najednou
@@ -113,10 +118,18 @@
                 .replace(/(&amp;[\w#]+;)/g, '<span class="entity">$1</span>');
         }
 
+        function formatSize(bytes) {
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+            return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+        }
+
         function update() {
             highlight.innerHTML = highlightHtml(editor.value) + '\n';
             highlight.scrollTop = editor.scrollTop;
             highlight.scrollLeft = editor.scrollLeft;
+            const bytes = new Blob([editor.value]).size;
+            sizeEl.textContent = editor.value.length + ' znaků, ' + formatSize(bytes);
         }
 
         editor.addEventListener('input', update);
