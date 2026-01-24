@@ -204,29 +204,56 @@
         editor.addEventListener('input', update);
         editor.addEventListener('scroll', update);
         editor.addEventListener('keydown', e => {
-            if (e.key !== 'Tab') return;
-            e.preventDefault();
-
             const start = editor.selectionStart;
             const end = editor.selectionEnd;
             const value = editor.value;
 
+            // Enter - chytré odsazení
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                const lineStart = value.lastIndexOf('\n', start - 1) + 1;
+                const line = value.substring(lineStart, start);
+                const indent = line.match(/^(\s*)/)[1];
+                const beforeCursor = value.substring(0, start);
+                const afterCursor = value.substring(end);
+
+                // Kontrola zda jsme mezi otevíracím a zavíracím tagem
+                const openTag = beforeCursor.match(/<(\w+)[^>]*>\s*$/);
+                const closeTag = afterCursor.match(/^\s*<\/(\w+)>/);
+
+                if (openTag && closeTag && openTag[1] === closeTag[1]) {
+                    // Mezi tagy - přidat extra řádek
+                    editor.value = beforeCursor + '\n' + indent + '    \n' + indent + afterCursor.trimStart();
+                    editor.selectionStart = editor.selectionEnd = start + indent.length + 5;
+                } else if (beforeCursor.match(/<[^/][^>]*>\s*$/)) {
+                    // Po otevíracím tagu - přidat extra odsazení
+                    editor.value = beforeCursor + '\n' + indent + '    ' + afterCursor;
+                    editor.selectionStart = editor.selectionEnd = start + indent.length + 5;
+                } else {
+                    // Normální enter - zachovat odsazení
+                    editor.value = beforeCursor + '\n' + indent + afterCursor;
+                    editor.selectionStart = editor.selectionEnd = start + indent.length + 1;
+                }
+                update();
+                return;
+            }
+
+            // Tab
+            if (e.key !== 'Tab') return;
+            e.preventDefault();
+
             if (start === end) {
-                // Žádný výběr - vložit/odebrat tab
                 if (e.shiftKey) {
-                    // Shift+Tab - odebrat odsazení na aktuálním řádku
                     const lineStart = value.lastIndexOf('\n', start - 1) + 1;
                     if (value.substring(lineStart, lineStart + 4) === '    ') {
                         editor.value = value.substring(0, lineStart) + value.substring(lineStart + 4);
                         editor.selectionStart = editor.selectionEnd = Math.max(lineStart, start - 4);
                     }
                 } else {
-                    // Tab - vložit 4 mezery
                     editor.value = value.substring(0, start) + '    ' + value.substring(end);
                     editor.selectionStart = editor.selectionEnd = start + 4;
                 }
             } else {
-                // Výběr - odsadit/odsadit zpět všechny řádky
                 const lineStart = value.lastIndexOf('\n', start - 1) + 1;
                 const selected = value.substring(lineStart, end);
                 const lines = selected.split('\n');
