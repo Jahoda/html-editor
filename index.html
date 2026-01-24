@@ -57,6 +57,7 @@
         .attr { color: #d19a66; }
         .value { color: #98c379; }
         .comment { color: #5c6370; font-style: italic; }
+        .entity { color: #56b6c2; }
 
         .info {
             margin-top: 20px;
@@ -107,7 +108,9 @@
                             '<span class="attr">$1</span>$2<span class="value">$3</span>'
                         );
                         return '<span class="tag">' + open + tag + '</span>' + coloredAttrs + '<span class="tag">' + close + '</span>';
-                    });
+                    })
+                // Entity &nbsp; &amp; atd.
+                .replace(/(&amp;[\w#]+;)/g, '<span class="entity">$1</span>');
         }
 
         function update() {
@@ -118,6 +121,48 @@
 
         editor.addEventListener('input', update);
         editor.addEventListener('scroll', update);
+        editor.addEventListener('keydown', e => {
+            if (e.key !== 'Tab') return;
+            e.preventDefault();
+
+            const start = editor.selectionStart;
+            const end = editor.selectionEnd;
+            const value = editor.value;
+
+            if (start === end) {
+                // Žádný výběr - vložit/odebrat tab
+                if (e.shiftKey) {
+                    // Shift+Tab - odebrat odsazení na aktuálním řádku
+                    const lineStart = value.lastIndexOf('\n', start - 1) + 1;
+                    if (value.substring(lineStart, lineStart + 4) === '    ') {
+                        editor.value = value.substring(0, lineStart) + value.substring(lineStart + 4);
+                        editor.selectionStart = editor.selectionEnd = Math.max(lineStart, start - 4);
+                    }
+                } else {
+                    // Tab - vložit 4 mezery
+                    editor.value = value.substring(0, start) + '    ' + value.substring(end);
+                    editor.selectionStart = editor.selectionEnd = start + 4;
+                }
+            } else {
+                // Výběr - odsadit/odsadit zpět všechny řádky
+                const lineStart = value.lastIndexOf('\n', start - 1) + 1;
+                const selected = value.substring(lineStart, end);
+                const lines = selected.split('\n');
+
+                const modified = lines.map(line => {
+                    if (e.shiftKey) {
+                        return line.startsWith('    ') ? line.substring(4) : line;
+                    } else {
+                        return '    ' + line;
+                    }
+                }).join('\n');
+
+                editor.value = value.substring(0, lineStart) + modified + value.substring(end);
+                editor.selectionStart = lineStart;
+                editor.selectionEnd = lineStart + modified.length;
+            }
+            update();
+        });
 
         editor.value = `<!DOCTYPE html>
 <html lang="cs">
