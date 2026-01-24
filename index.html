@@ -54,7 +54,7 @@
 
         header h1 { margin: 0; }
 
-        #theme-toggle {
+        header button {
             background: var(--bg-secondary);
             color: var(--text);
             border: none;
@@ -62,6 +62,7 @@
             border-radius: 6px;
             cursor: pointer;
             font-size: 14px;
+            margin-left: 8px;
         }
 
         .editor-container {
@@ -125,7 +126,10 @@
 <body>
     <header>
         <h1>Textarea s barvením kódu</h1>
-        <button id="theme-toggle">Light mode</button>
+        <div>
+            <button id="readonly-toggle">Readonly: OFF</button>
+            <button id="theme-toggle">Light mode</button>
+        </div>
     </header>
     <div class="editor-container">
         <div class="highlight" id="highlight"></div>
@@ -149,10 +153,16 @@
         const highlight = document.getElementById('highlight');
         const sizeEl = document.getElementById('size');
         const themeToggle = document.getElementById('theme-toggle');
+        const readonlyToggle = document.getElementById('readonly-toggle');
 
         themeToggle.addEventListener('click', () => {
             document.body.classList.toggle('light');
             themeToggle.textContent = document.body.classList.contains('light') ? 'Dark mode' : 'Light mode';
+        });
+
+        readonlyToggle.addEventListener('click', () => {
+            editor.readOnly = !editor.readOnly;
+            readonlyToggle.textContent = editor.readOnly ? 'Readonly: ON' : 'Readonly: OFF';
         });
 
         function highlightHtml(code) {
