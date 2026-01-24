@@ -213,7 +213,7 @@
             const lines = highlighted.split('\n');
             const html = lines.map((line, i) =>
                 `<span class="line" data-line="${i + 1}">${line || ' '}</span>`
-            ).join('\n');
+            ).join('');
             highlight.innerHTML = html;
             highlight.scrollTop = editor.scrollTop;
             highlight.scrollLeft = editor.scrollLeft;
