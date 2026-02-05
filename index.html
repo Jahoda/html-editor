@@ -3,131 +3,184 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Textarea s barvením kódu</title>
+    <title>HTML Editor</title>
     <style>
-        * {
-            box-sizing: border-box;
+        * { box-sizing: border-box; }
+
+        :root {
+            --bg: #1a1a2e;
+            --bg-secondary: #16213e;
+            --text: #eee;
+            --text-code: #e8e8e8;
+            --caret: #fff;
+            --tag: #e06c75;
+            --attr: #d19a66;
+            --value: #98c379;
+            --comment: #5c6370;
+            --entity: #56b6c2;
+        }
+
+        .light {
+            --bg: #f5f5f5;
+            --bg-secondary: #fff;
+            --text: #333;
+            --text-code: #333;
+            --caret: #000;
+            --tag: #d32f2f;
+            --attr: #f57c00;
+            --value: #388e3c;
+            --comment: #9e9e9e;
+            --entity: #0288d1;
         }
 
         body {
-            font-family: system-ui, -apple-system, sans-serif;
+            font-family: system-ui, sans-serif;
             max-width: 800px;
             margin: 40px auto;
             padding: 20px;
-            background: #1a1a2e;
-            color: #eee;
+            background: var(--bg);
+            color: var(--text);
+            transition: background 0.3s, color 0.3s;
         }
 
-        h1 {
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
             margin-bottom: 20px;
         }
 
-        /* Kontejner pro overlay efekt */
-        .editor-container {
-            position: relative;
-            width: 100%;
-            height: 400px;
-            border-radius: 8px;
-            overflow: hidden;
+        header h1 { margin: 0; }
+
+        header button {
+            background: var(--bg-secondary);
+            color: var(--text);
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-left: 8px;
         }
 
-        /* Společné styly pro textarea i highlight div */
+        .editor-container {
+            position: relative;
+            height: 400px;
+            min-height: 200px;
+            border-radius: 8px;
+            overflow: hidden;
+            background: var(--bg-secondary);
+            resize: vertical;
+        }
+
         .editor-container textarea,
         .editor-container .highlight {
             position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            padding: 16px;
+            inset: 0;
+            padding: 16px 16px 16px 60px;
             margin: 0;
             border: none;
-            font-family: 'Fira Code', 'Consolas', 'Monaco', monospace;
-            font-size: 14px;
-            line-height: 1.6;
+            font: 14px/1.6 'Fira Code', Consolas, monospace;
             white-space: pre-wrap;
             word-wrap: break-word;
-            overflow-wrap: break-word;
+            overflow: auto;
         }
 
-        /* Highlight div - zobrazuje obarvený kód */
-        .editor-container .highlight {
-            background: #16213e;
-            color: #e8e8e8;
-            pointer-events: none; /* Propouští kliknutí na textarea */
-            z-index: 1;
+        .editor-container.has-minimap textarea,
+        .editor-container.has-minimap .highlight {
+            right: 80px;
         }
 
-        /* Textarea - průhledná, přijímá vstup */
-        .editor-container textarea {
+        .highlight {
+            background: var(--bg-secondary);
+            color: var(--text-code);
+            pointer-events: none;
+            transition: background 0.3s, color 0.3s;
+        }
+
+        .minimap {
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 80px;
+            height: 100%;
+            background: var(--bg);
+            overflow: hidden;
+            cursor: pointer;
+            padding: 4px;
+            opacity: 0.8;
+        }
+
+        .minimap-content {
+            font: 1.5px/1.2 monospace;
+            color: var(--text-code);
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .minimap-viewport {
+            position: absolute;
+            left: 0;
+            right: 0;
+            background: var(--text);
+            opacity: 0.1;
+            pointer-events: none;
+        }
+
+        .line {
+            display: block;
+            position: relative;
+            min-height: 1.6em;
+        }
+
+        .line-num {
+            position: absolute;
+            left: -52px;
+            width: 40px;
+            text-align: right;
+            color: var(--comment);
+            user-select: none;
+        }
+
+        textarea {
             background: transparent;
             color: transparent;
-            caret-color: #fff; /* Kurzor je viditelný */
+            caret-color: var(--caret);
             resize: none;
             outline: none;
-            z-index: 2;
-            -webkit-text-fill-color: transparent; /* Pro Safari */
+            -webkit-text-fill-color: transparent;
         }
 
-        .editor-container textarea::selection {
-            background: rgba(100, 150, 255, 0.3);
-        }
+        textarea::selection { background: rgba(100, 150, 255, 0.3); }
 
-        /* Syntax highlighting barvy */
-        .highlight .tag {
-            color: #e06c75;
-        }
+        .tag { color: var(--tag); }
+        .attr { color: var(--attr); }
+        .value { color: var(--value); }
+        .comment { color: var(--comment); font-style: italic; }
+        .entity { color: var(--entity); }
 
-        .highlight .attr-name {
-            color: #d19a66;
-        }
-
-        .highlight .attr-value {
-            color: #98c379;
-        }
-
-        .highlight .comment {
-            color: #5c6370;
-            font-style: italic;
-        }
-
-        .highlight .doctype {
-            color: #c678dd;
-        }
-
-        .highlight .entity {
-            color: #56b6c2;
-        }
-
-        /* Info sekce */
         .info {
             margin-top: 20px;
             padding: 16px;
-            background: #16213e;
+            background: var(--bg-secondary);
             border-radius: 8px;
             font-size: 14px;
+            transition: background 0.3s;
         }
 
-        .info h3 {
-            margin-top: 0;
-            color: #e06c75;
-        }
-
-        .info code {
-            background: #1a1a2e;
-            padding: 2px 6px;
-            border-radius: 4px;
-            color: #98c379;
-        }
+        .info h3 { margin-top: 0; color: var(--tag); }
+        .info code { background: var(--bg); padding: 2px 6px; border-radius: 4px; color: var(--value); }
     </style>
 </head>
 <body>
-    <h1>Textarea s barvením kódu</h1>
-
-    <div class="editor-container">
-        <div class="highlight" id="highlight"></div>
-        <textarea id="editor" spellcheck="false" placeholder="Pište HTML kód zde..."></textarea>
-    </div>
+    <header>
+        <h1>Textarea s barvením kódu</h1>
+        <div>
+            <button id="readonly-toggle">Readonly: OFF</button>
+            <button id="theme-toggle">Light mode</button>
+        </div>
+    </header>
+    <div id="editor-root"></div>
 
     <div class="info">
         <h3>Jak to funguje?</h3>
@@ -138,80 +191,215 @@
         </ul>
         <p>Textarea má <code>background: transparent</code> a <code>color: transparent</code>,
            takže uživatel vidí obarvený kód pod ní, ale může normálně psát.</p>
+
+        <h3>Funkce editoru</h3>
+        <ul>
+            <li><strong>Syntax highlighting</strong> - tagy, atributy, hodnoty, komentáře, entity</li>
+            <li><strong>Čísla řádků</strong> - kliknutím se vybere celý řádek</li>
+            <li><strong>Tab / Shift+Tab</strong> - odsazení / zrušení odsazení</li>
+            <li><strong>Chytrý Enter</strong> - automatické odsazení, podpora tagů</li>
+            <li><strong>Párování</strong> - uvozovky a závorky se automaticky párují</li>
+            <li><strong>Light/Dark theme</strong> - přepínač motivu</li>
+            <li><strong>Readonly mód</strong> - zamknutí editoru</li>
+            <li><strong>Resize</strong> - tažením za spodní okraj změníte výšku</li>
+            <li><strong>Minimap</strong> - náhled kódu, kliknutím navigace</li>
+        </ul>
+
+        <p><strong>Velikost tohoto scriptu:</strong> <span id="size">0 B</span></p>
     </div>
 
     <script>
-        const editor = document.getElementById('editor');
-        const highlight = document.getElementById('highlight');
+        class HtmlEditor {
+            static PADDING_TOP = 16;
+            static LINE_NUM_WIDTH = 50;
 
-        // Escapování HTML entit
-        function escapeHtml(text) {
-            return text
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;');
-        }
+            constructor(container, options = {}) {
+                this.container = typeof container === 'string' ? document.querySelector(container) : container;
+                this.options = { minimap: true, lineNumbers: true, ...options };
+                this.init();
+            }
 
-        // Jednoduchý HTML syntax highlighter
-        function highlightHtml(code) {
-            // Nejprve escapujeme HTML
-            let result = escapeHtml(code);
+            init() {
+                this.container.classList.add('editor-container');
+                if (this.options.minimap) this.container.classList.add('has-minimap');
+                this.container.innerHTML = `
+                    <div class="highlight"></div>
+                    <textarea spellcheck="false" placeholder="Pište HTML kód zde..."></textarea>
+                    ${this.options.minimap ? `<div class="minimap">
+                        <div class="minimap-viewport"></div>
+                        <div class="minimap-content"></div>
+                    </div>` : ''}
+                `;
 
-            // Komentáře <!-- -->
-            result = result.replace(
-                /(&lt;!--[\s\S]*?--&gt;)/g,
-                '<span class="comment">$1</span>'
-            );
-
-            // DOCTYPE
-            result = result.replace(
-                /(&lt;!DOCTYPE\s+\w+&gt;)/gi,
-                '<span class="doctype">$1</span>'
-            );
-
-            // HTML tagy s atributy
-            result = result.replace(
-                /(&lt;\/?)([\w-]+)((?:\s+[\w-]+(?:=(?:"[^"]*"|'[^']*'|[^\s&]+))?)*\s*\/?)(&gt;)/g,
-                function(match, open, tagName, attrs, close) {
-                    // Zpracování atributů
-                    let processedAttrs = attrs.replace(
-                        /([\w-]+)(=)(&quot;[^&]*&quot;|'[^']*'|[^\s&]+)?/g,
-                        '<span class="attr-name">$1</span>$2<span class="attr-value">$3</span>'
-                    );
-
-                    return '<span class="tag">' + open + tagName + '</span>' +
-                           processedAttrs +
-                           '<span class="tag">' + close + '</span>';
+                this.editor = this.container.querySelector('textarea');
+                this.highlight = this.container.querySelector('.highlight');
+                if (this.options.minimap) {
+                    this.minimap = this.container.querySelector('.minimap');
+                    this.minimapContent = this.container.querySelector('.minimap-content');
+                    this.minimapViewport = this.container.querySelector('.minimap-viewport');
                 }
-            );
 
-            // HTML entity jako &nbsp; &amp; atd.
-            result = result.replace(
-                /(&amp;[\w#]+;)/g,
-                '<span class="entity">$1</span>'
-            );
+                this.bindEvents();
+            }
 
-            return result;
+            bindEvents() {
+                this.editor.addEventListener('input', () => this.update());
+                this.editor.addEventListener('scroll', () => this.update());
+                this.editor.addEventListener('keydown', e => this.handleKeydown(e));
+                this.editor.addEventListener('click', e => this.handleClick(e));
+                if (this.minimap) {
+                    this.minimap.addEventListener('click', e => this.handleMinimapClick(e));
+                }
+            }
+
+            static highlightHtml(code) {
+                return code
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/(&lt;!DOCTYPE)(\s+)(\w+)(&gt;)/gi,
+                        '<span class="tag">$1</span>$2<span class="attr">$3</span><span class="tag">$4</span>')
+                    .replace(/(&lt;!--[\s\S]*?--&gt;)/g, '<span class="comment">$1</span>')
+                    .replace(/(&lt;\/?)([\w-]+)((?:\s+[\w-]+(?:=(?:"[^"]*"|'[^']*'))?)*\s*\/?)(&gt;)/g,
+                        (match, open, tag, attrs, close) => {
+                            const coloredAttrs = attrs.replace(
+                                /([\w-]+)(=)("[^"]*"|'[^']*')/g,
+                                '<span class="attr">$1</span>$2<span class="value">$3</span>'
+                            );
+                            return '<span class="tag">' + open + tag + '</span>' + coloredAttrs + '<span class="tag">' + close + '</span>';
+                        })
+                    .replace(/(&amp;[\w#]+;)/g, '<span class="entity">$1</span>');
+            }
+
+            update() {
+                const highlighted = HtmlEditor.highlightHtml(this.editor.value);
+                const lines = highlighted.split('\n');
+                this.highlight.innerHTML = this.options.lineNumbers
+                    ? lines.map((line, i) => `<span class="line"><span class="line-num">${i + 1}</span>${line || ' '}</span>`).join('')
+                    : highlighted;
+                this.highlight.scrollTop = this.editor.scrollTop;
+                this.highlight.scrollLeft = this.editor.scrollLeft;
+                if (this.minimap) {
+                    this.minimapContent.innerHTML = highlighted;
+                    const ratio = this.minimap.clientHeight / (this.editor.scrollHeight || 1);
+                    this.minimapViewport.style.top = (this.editor.scrollTop * ratio) + 'px';
+                    this.minimapViewport.style.height = Math.max(10, this.editor.clientHeight * ratio) + 'px';
+                }
+            }
+
+            handleMinimapClick(e) {
+                const rect = this.minimap.getBoundingClientRect();
+                const ratio = (e.clientY - rect.top) / this.minimap.clientHeight;
+                this.editor.scrollTop = ratio * this.editor.scrollHeight - this.editor.clientHeight / 2;
+                this.update();
+            }
+
+            handleClick(e) {
+                if (!this.options.lineNumbers) return;
+                const rect = this.editor.getBoundingClientRect();
+                if (e.clientX - rect.left > HtmlEditor.LINE_NUM_WIDTH) return;
+
+                const lineHeight = parseFloat(getComputedStyle(this.editor).lineHeight);
+                const lineNum = Math.floor((e.clientY - rect.top + this.editor.scrollTop - HtmlEditor.PADDING_TOP) / lineHeight) + 1;
+                const lines = this.editor.value.split('\n');
+                if (lineNum < 1 || lineNum > lines.length) return;
+
+                let start = lines.slice(0, lineNum - 1).reduce((sum, l) => sum + l.length + 1, 0);
+                this.editor.setSelectionRange(start, start + lines[lineNum - 1].length);
+            }
+
+            scrollToCursor() {
+                const pos = this.editor.selectionStart;
+                this.editor.blur();
+                this.editor.focus();
+                this.editor.selectionStart = this.editor.selectionEnd = pos;
+            }
+
+            handleKeydown(e) {
+                const { selectionStart: start, selectionEnd: end, value } = this.editor;
+                const pairs = { '"': '"', "'": "'", '(': ')', '[': ']', '{': '}', '<': '>', '`': '`' };
+                const closers = Object.values(pairs);
+
+                // Párování
+                if (pairs[e.key]) {
+                    e.preventDefault();
+                    this.editor.value = value.substring(0, start) + e.key + value.substring(start, end) + pairs[e.key] + value.substring(end);
+                    this.editor.selectionStart = start + 1;
+                    this.editor.selectionEnd = end + 1;
+                    return this.update();
+                }
+
+                // Přeskočení zavírací závorky
+                if (closers.includes(e.key) && value[start] === e.key) {
+                    e.preventDefault();
+                    this.editor.selectionStart = this.editor.selectionEnd = start + 1;
+                    return;
+                }
+
+                // Backspace - smazání páru
+                if (e.key === 'Backspace' && start === end && start > 0 && pairs[value[start - 1]] === value[start]) {
+                    e.preventDefault();
+                    this.editor.value = value.substring(0, start - 1) + value.substring(start + 1);
+                    this.editor.selectionStart = this.editor.selectionEnd = start - 1;
+                    return this.update();
+                }
+
+                // Enter
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    const lineStart = value.lastIndexOf('\n', start - 1) + 1;
+                    const indent = value.substring(lineStart, start).match(/^(\s*)/)[1];
+                    const before = value.substring(0, start);
+                    const after = value.substring(end);
+                    const openTag = before.match(/<(\w+)[^>]*>\s*$/);
+                    const closeTag = after.match(/^\s*<\/(\w+)>/);
+
+                    if (openTag && closeTag && openTag[1] === closeTag[1]) {
+                        this.editor.value = before + '\n' + indent + '    \n' + indent + after.trimStart();
+                        this.editor.selectionStart = this.editor.selectionEnd = start + indent.length + 5;
+                    } else if (before.match(/<[^/][^>]*>\s*$/)) {
+                        this.editor.value = before + '\n' + indent + '    ' + after;
+                        this.editor.selectionStart = this.editor.selectionEnd = start + indent.length + 5;
+                    } else {
+                        this.editor.value = before + '\n' + indent + after;
+                        this.editor.selectionStart = this.editor.selectionEnd = start + indent.length + 1;
+                    }
+                    this.update();
+                    return this.scrollToCursor();
+                }
+
+                // Tab
+                if (e.key === 'Tab') {
+                    e.preventDefault();
+                    const lineStart = value.lastIndexOf('\n', start - 1) + 1;
+                    if (start === end) {
+                        if (e.shiftKey && value.substr(lineStart, 4) === '    ') {
+                            this.editor.value = value.substring(0, lineStart) + value.substring(lineStart + 4);
+                            this.editor.selectionStart = this.editor.selectionEnd = Math.max(lineStart, start - 4);
+                        } else if (!e.shiftKey) {
+                            this.editor.value = value.substring(0, start) + '    ' + value.substring(end);
+                            this.editor.selectionStart = this.editor.selectionEnd = start + 4;
+                        }
+                    } else {
+                        const lines = value.substring(lineStart, end).split('\n');
+                        const mod = lines.map(l => e.shiftKey ? l.replace(/^    /, '') : '    ' + l).join('\n');
+                        this.editor.value = value.substring(0, lineStart) + mod + value.substring(end);
+                        this.editor.selectionStart = lineStart;
+                        this.editor.selectionEnd = lineStart + mod.length;
+                    }
+                    this.update();
+                }
+            }
+
+            getValue() { return this.editor.value; }
+            setValue(value) { this.editor.value = value; this.update(); }
+            getReadonly() { return this.editor.readOnly; }
+            setReadonly(readonly) { this.editor.readOnly = readonly; }
         }
 
-        // Synchronizace scrollování
-        function syncScroll() {
-            highlight.scrollTop = editor.scrollTop;
-            highlight.scrollLeft = editor.scrollLeft;
-        }
-
-        // Aktualizace zvýraznění
-        function updateHighlight() {
-            const code = editor.value;
-            highlight.innerHTML = highlightHtml(code) + '\n'; // Přidáme newline pro správnou výšku
-        }
-
-        // Event listenery
-        editor.addEventListener('input', updateHighlight);
-        editor.addEventListener('scroll', syncScroll);
-
-        // Výchozí obsah pro demonstraci
-        editor.value = `<!DOCTYPE html>
+        // Inicializace
+        const editor = new HtmlEditor('#editor-root');
+        editor.setValue(`<!DOCTYPE html>
 <html lang="cs">
 <head>
     <meta charset="UTF-8">
@@ -226,10 +414,40 @@
     </p>
     <a href="https://example.com">Odkaz</a>
 </body>
-</html>`;
+</html>`);
 
-        // Inicializace
-        updateHighlight();
+        // UI ovládání
+        const sizeEl = document.getElementById('size');
+        const themeToggle = document.getElementById('theme-toggle');
+        const readonlyToggle = document.getElementById('readonly-toggle');
+
+        themeToggle.addEventListener('click', () => {
+            document.body.classList.toggle('light');
+            themeToggle.textContent = document.body.classList.contains('light') ? 'Dark mode' : 'Light mode';
+        });
+
+        readonlyToggle.addEventListener('click', () => {
+            const isReadonly = !editor.getReadonly();
+            editor.setReadonly(isReadonly);
+            readonlyToggle.textContent = isReadonly ? 'Readonly: ON' : 'Readonly: OFF';
+        });
+
+        function formatSize(bytes) {
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+            return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+        }
+
+        async function updateSize() {
+            const script = document.querySelector('script').textContent;
+            const raw = new Blob([script]).size;
+
+            const stream = new Blob([script]).stream().pipeThrough(new CompressionStream('gzip'));
+            const gzipped = await new Response(stream).blob();
+
+            sizeEl.textContent = `${formatSize(raw)} (gzip: ${formatSize(gzipped.size)})`;
+        }
+        updateSize();
     </script>
 </body>
 </html>
